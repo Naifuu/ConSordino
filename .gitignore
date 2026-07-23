@@ -1,0 +1,19 @@
+.DS_Store
+build/
+.build/
+*.o
+*.a
+route-b/vendor/rnnoise-master/
+tools/deep-filter
+tools/out/
+samples/mix/*.reference.wav
+driver/build/
+
+# No audio is redistributed: make-samples.sh fetches it. Some of the source
+# material originates from Freesound with per-clip licensing we cannot
+# relicense, so none of it is committed.
+samples/
+
+# The DeepFilterNet CoreML model is downloaded by app/build.sh rather than
+# redistributed — see NOTICE.
+app/Resources/DeepFilterNet3_Streaming.mlmodelc/

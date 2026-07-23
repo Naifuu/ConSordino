@@ -1,0 +1,59 @@
+ConSordino
+Copyright (C) 2026 Naifuu
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License version 3, as published by the Free
+Software Foundation. See LICENSE.
+
+WHY GPL-3.0
+-----------
+
+The virtual audio driver in driver/ is derived from BlackHole, which is
+GPL-3.0. That obligation is inherited, and the whole project is licensed
+GPL-3.0 rather than arguing about where the boundary falls between the driver
+and the app.
+
+
+THIRD-PARTY COMPONENTS
+----------------------
+
+BlackHole — https://github.com/ExistentialAudio/BlackHole
+    GPL-3.0. Copyright (C) 2019-2026 Existential Audio Inc.
+    driver/ builds a modified BlackHole. The modifications live in
+    driver/visibility.patch.py and driver/build.sh; upstream source is fetched
+    at build time from a pinned commit and is not redistributed here.
+    BlackHole's licence does not grant permission to use its name, logo,
+    trademarks or branding for modified builds, so every user-visible string
+    and identifier in this build is renamed. This project is not affiliated
+    with or endorsed by Existential Audio Inc.
+
+RNNoise — https://github.com/xiph/rnnoise
+    BSD-3-Clause. Copyright (c) 2017-2018 Mozilla, (c) 2007-2017 Jean-Marc Valin
+    Vendored in app/Sources/CRNNoise/. See COPYING-rnnoise there.
+
+MetalVoice — https://github.com/Ghostkwebb/MetalVoice
+    MIT. Copyright (c) 2025 Ghostkwebb
+    The DeepFilterNet DSP layer in app/Sources/ConSordino/Vendor/MetalVoice/ is
+    vendored from it and substantially modified — see that directory's README
+    for the list of corrections. See LICENSE-MetalVoice there.
+
+DeepFilterNet — https://github.com/Rikorose/DeepFilterNet
+    MIT OR Apache-2.0. Copyright (c) 2021 Hendrik Schroeter
+    The DeepFilterNet3 CoreML model is NOT redistributed here; it is downloaded
+    at build time. See README.md.
+
+MS-SNSD — https://github.com/microsoft/MS-SNSD
+    MIT. Noise recordings used to build the local test corpus. Downloaded by
+    make-samples.sh; not redistributed here.
+
+Ponytail — https://github.com/DietrichGebert/ponytail
+    MIT. Review skill in .claude/skills/, used during development only.
+
+
+AUDIO
+-----
+
+No audio is redistributed with this project. make-samples.sh downloads speech
+and noise from the DeepFilterNet and MS-SNSD repositories to build a local test
+corpus. Some of that material originates from Freesound and carries its own
+per-clip licensing, which is why it is fetched rather than committed.

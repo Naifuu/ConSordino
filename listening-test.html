@@ -1,0 +1,871 @@
+<meta charset="utf-8">
+<title>ConSordino — Listening Test</title>
+
+<style>
+  :root {
+    color-scheme: light dark;
+
+    --paper:      #EDF0F3;
+    --surface:    #FFFFFF;
+    --surface-2:  #F5F7F9;
+    --ink:        #101519;
+    --ink-muted:  #5D6B78;
+    --line:       #D6DCE3;
+    --line-soft:  #E6EBEF;
+    --brass:      #9A6A15;
+    --brass-ink:  #7A5310;
+    --brass-wash: #F4EBD8;
+    --rec:        #B5342A;
+    --good:       #2F7A55;
+    --shadow:     0 1px 2px rgba(16, 21, 25, .05), 0 8px 24px -16px rgba(16, 21, 25, .25);
+
+    --serif: ui-serif, "New York", Georgia, serif;
+    --sans:  ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif;
+    --mono:  ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:      #12161A;
+      --surface:    #1A2026;
+      --surface-2:  #21282F;
+      --ink:        #E6ECF2;
+      --ink-muted:  #93A2B0;
+      --line:       #2C353D;
+      --line-soft:  #232B32;
+      --brass:      #D9A441;
+      --brass-ink:  #E8BC66;
+      --brass-wash: #2E2617;
+      --rec:        #E0655A;
+      --good:       #55B184;
+      --shadow:     0 1px 2px rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#12161A; --surface:#1A2026; --surface-2:#21282F;
+    --ink:#E6ECF2; --ink-muted:#93A2B0; --line:#2C353D; --line-soft:#232B32;
+    --brass:#D9A441; --brass-ink:#E8BC66; --brass-wash:#2E2617;
+    --rec:#E0655A; --good:#55B184;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+  :root[data-theme="light"] {
+    --paper:#EDF0F3; --surface:#FFFFFF; --surface-2:#F5F7F9;
+    --ink:#101519; --ink-muted:#5D6B78; --line:#D6DCE3; --line-soft:#E6EBEF;
+    --brass:#9A6A15; --brass-ink:#7A5310; --brass-wash:#F4EBD8;
+    --rec:#B5342A; --good:#2F7A55;
+    --shadow: 0 1px 2px rgba(16,21,25,.05), 0 8px 24px -16px rgba(16,21,25,.25);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 0.9375rem/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  /* ---------- masthead ---------- */
+
+  header { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .25rem; }
+
+  h1 {
+    font: 500 clamp(1.6rem, 3.4vw, 2.1rem)/1.15 var(--serif);
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--brass); }
+
+  .standfirst { margin: 0; color: var(--ink-muted); max-width: 62ch; }
+
+  .eyebrow {
+    font: 500 0.6875rem/1 var(--sans);
+    text-transform: uppercase;
+    letter-spacing: .13em;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- panels ---------- */
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .85rem 1.1rem;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--surface-2);
+  }
+  .panel-body { padding: 1.1rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  .step {
+    font: 500 .6875rem/1 var(--mono);
+    color: var(--brass);
+    letter-spacing: .06em;
+  }
+
+  /* ---------- controls ---------- */
+
+  .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+  .grow { flex: 1 1 240px; min-width: 0; }
+
+  label.field { display: flex; flex-direction: column; gap: .35rem; flex: 1 1 240px; min-width: 0; }
+  label.field > span { font: 500 .6875rem/1 var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-muted); }
+
+  select, button {
+    font: inherit;
+    color: inherit;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: .5rem .7rem;
+  }
+  select { width: 100%; }
+
+  button { cursor: pointer; transition: background .12s ease, border-color .12s ease; }
+  button:hover:not(:disabled) { background: var(--surface-2); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  button.primary {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: #fff;
+    font-weight: 500;
+    padding: .6rem 1.1rem;
+  }
+  :root[data-theme="dark"] button.primary,
+  button.primary { color: #17130A; }
+  @media (prefers-color-scheme: light) { button.primary { color: #fff; } }
+  :root[data-theme="light"] button.primary { color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--brass); }
+
+  button.danger { background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 500; padding: .6rem 1.1rem; }
+  button.danger:hover:not(:disabled) { filter: brightness(1.06); background: var(--rec); }
+
+  button.ghost { padding: .35rem .6rem; font-size: .8125rem; }
+
+  /* toggles */
+  .toggles { display: flex; flex-direction: column; gap: .5rem; }
+  .toggle {
+    display: flex; align-items: flex-start; gap: .6rem;
+    padding: .55rem .7rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 7px;
+    background: var(--surface-2);
+  }
+  .toggle input { margin: .2rem 0 0; accent-color: var(--brass); flex: none; }
+  .toggle .t-copy { display: flex; flex-direction: column; gap: .1rem; }
+  .toggle .t-name { font-weight: 500; }
+  .toggle .t-note { font-size: .8125rem; color: var(--ink-muted); }
+
+  .warn {
+    border-left: 2px solid var(--brass);
+    background: var(--brass-wash);
+    padding: .6rem .8rem;
+    border-radius: 0 6px 6px 0;
+    font-size: .8438rem;
+  }
+  .warn strong { color: var(--brass-ink); }
+  :root[data-theme="dark"] .warn strong { color: var(--brass); }
+  @media (prefers-color-scheme: dark) { .warn strong { color: var(--brass); } }
+  :root[data-theme="light"] .warn strong { color: var(--brass-ink); }
+
+  /* ---------- meter ---------- */
+
+  .meter-wrap { display: flex; align-items: center; gap: .8rem; }
+  .meter {
+    flex: 1;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--good);
+    transition: width .05s linear, background .2s ease;
+  }
+  .meter-fill.hot { background: var(--rec); }
+  .readout { font: 500 .8125rem/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); min-width: 6.5ch; text-align: right; }
+
+  .rec-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--rec); flex: none;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rec-dot { animation: none; }
+    * { transition-duration: .01ms !important; }
+  }
+
+  /* ---------- takes ---------- */
+
+  .takes { display: flex; flex-direction: column; gap: .5rem; }
+
+  .take {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    background: var(--surface-2);
+  }
+  .take.playing { border-color: var(--brass); background: var(--brass-wash); }
+
+  .take-name { font-weight: 500; display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+  .take-meta { font: .75rem/1.4 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+
+  .chip {
+    font: 500 .6875rem/1 var(--sans);
+    letter-spacing: .04em;
+    padding: .2rem .45rem;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+  .chip.src { border-color: var(--brass); color: var(--brass); }
+  .chip.dsp { border-color: var(--rec); color: var(--rec); }
+
+  .take-actions { display: flex; gap: .35rem; }
+
+  .empty { color: var(--ink-muted); font-size: .875rem; padding: .5rem 0; }
+
+  /* ---------- blind compare ---------- */
+
+  .blind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  @media (max-width: 560px) { .blind-grid { grid-template-columns: 1fr; } }
+
+  .blind-btn {
+    padding: 1.1rem;
+    font: 500 1.05rem/1 var(--serif);
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+  .blind-btn.active { border-color: var(--brass); background: var(--brass-wash); }
+
+  .verdict { font-size: .875rem; color: var(--ink-muted); }
+  .verdict b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- listen-for list ---------- */
+
+  .cues { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; }
+  .cue { border-top: 1px solid var(--line); padding-top: .55rem; }
+  .cue dt { font-weight: 500; margin-bottom: .15rem; }
+  .cue dd { margin: 0; font-size: .8438rem; color: var(--ink-muted); }
+
+  table.dbtable { width: 100%; border-collapse: collapse; font-size: .8438rem; }
+  .scroll-x { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">ConSordino</p>
+    <h1>Live test — your voice, through the real chain</h1>
+    <p class="standfirst">
+      Both engines now work on files &mdash; DeepFilterNet's pipeline was rebuilt and is close to
+      indistinguishable from the official build by ear. Two things that testing on files
+      <em>cannot</em> answer are left, and both need this page.
+    </p>
+    <p class="standfirst">
+      Recording from <strong>BlackHole&nbsp;2ch</strong> captures exactly what Meet receives.
+      Recording from <strong>MacBook Air Microphone</strong> captures your raw voice for reference.
+    </p>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">What is left to find out</span>
+    </div>
+    <div class="panel-body">
+      <p class="standfirst" style="font-size:.875rem">
+        <strong>1. Does either engine hold up on your actual voice and room?</strong>
+        Everything so far used someone else's recording. Record a take on each engine
+        (switch in the menu bar between takes) and blind-compare them below.
+      </p>
+      <p class="standfirst" style="font-size:.875rem">
+        <strong>2. Is Chrome already doing this job?</strong> Chrome runs its own WebRTC noise
+        suppression on whatever input it is handed. If a take with our chain bypassed and Chrome's
+        <em>Noise suppression</em> switched on sounds as good as our engines, then Meet has been
+        doing the work all along and this project is redundant for calls. That is the one open
+        question that could undermine the whole thing, and it takes about three minutes:
+      </p>
+      <p class="standfirst" style="font-size:.875rem;padding-left:1rem;border-left:2px solid var(--line)">
+        Take A &mdash; source BlackHole, menu bar on RNNoise, Chrome NS <em>off</em>.<br>
+        Take B &mdash; source BlackHole, menu bar on DeepFilterNet, Chrome NS <em>off</em>.<br>
+        Take C &mdash; source BlackHole, menu bar <em>bypassed</em>, Chrome NS <em>on</em>.<br>
+        If C holds its own against A and B, Chrome wins on effort.
+      </p>
+      <p class="standfirst" style="font-size:.875rem">
+        File-based comparisons live on the
+        <a href="compare.html" style="color:var(--brass)">engine comparison page</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 1. input ─────────────────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">Input</span>
+      <span class="step">01</span>
+    </div>
+    <div class="panel-body">
+
+      <div class="row">
+        <button class="primary" id="grant">Enable microphone</button>
+        <span class="verdict" id="grant-note">Needed before the browser will name your devices.</span>
+      </div>
+
+      <label class="field">
+        <span>Source device</span>
+        <select id="device" disabled>
+          <option>Enable the microphone first</option>
+        </select>
+      </label>
+
+      <p class="eyebrow" style="margin:.25rem 0 -.4rem">Browser processing</p>
+      <div class="toggles">
+        <label class="toggle">
+          <input type="checkbox" id="ns">
+          <span class="t-copy">
+            <span class="t-name">Noise suppression</span>
+            <span class="t-note">Chrome's own WebRTC denoiser. Off by default — leaving it on stacks it
+              on top of ConSordino and invalidates the comparison. Turn it on deliberately to find out
+              whether Meet is already doing this job for you.</span>
+          </span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="ec">
+          <span class="t-copy">
+            <span class="t-name">Echo cancellation</span>
+            <span class="t-note">Also gates and ducks audio. Keep off for a clean read.</span>
+          </span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="agc">
+          <span class="t-copy">
+            <span class="t-name">Automatic gain control</span>
+            <span class="t-note">Rides the level, which makes two takes hard to compare fairly.</span>
+          </span>
+        </label>
+      </div>
+
+      <p class="warn">
+        <strong>Don't pick BlackHole as an output anywhere</strong> — that feeds the chain back into
+        itself. Input only.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 2. record ────────────────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">Record</span>
+      <span class="step">02</span>
+    </div>
+    <div class="panel-body">
+
+      <p class="standfirst" style="font-size:.875rem">
+        Say the <strong>same sentences every take</strong> — comparing different words compares
+        your performances, not the engines. Keep your <strong>normal background noise</strong> on:
+        fan, street, keyboard. Say a few sentences, <strong>pause two seconds</strong>, then talk
+        again. The pauses are where pumping and swallowed word-onsets show up; continuous speech
+        hides both.
+      </p>
+
+      <div class="row">
+        <label class="field" style="flex:0 0 130px">
+          <span>Length</span>
+          <select id="dur">
+            <option value="10">10 seconds</option>
+            <option value="20" selected>20 seconds</option>
+            <option value="30">30 seconds</option>
+            <option value="0">Until I stop</option>
+          </select>
+        </label>
+        <label class="field" style="flex:1 1 200px">
+          <span>Label this take</span>
+          <select id="tag">
+            <option value="RNNoise">A &mdash; RNNoise</option>
+            <option value="DeepFilterNet 3">B &mdash; DeepFilterNet 3</option>
+            <option value="Bypass + Chrome NS">C &mdash; Bypass + Chrome NS</option>
+            <option value="Raw mic">Raw mic (reference)</option>
+          </select>
+        </label>
+        <div style="align-self:flex-end;display:flex;gap:.5rem">
+          <button class="danger" id="rec" disabled>Record</button>
+        </div>
+      </div>
+
+      <div class="meter-wrap">
+        <span class="rec-dot" id="dot" hidden></span>
+        <div class="meter"><div class="meter-fill" id="meter"></div></div>
+        <span class="readout" id="level">—</span>
+      </div>
+      <div class="verdict" id="status">Idle.</div>
+    </div>
+  </section>
+
+  <!-- ── 3. takes ─────────────────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">Takes</span>
+      <span class="step">03</span>
+    </div>
+    <div class="panel-body">
+      <div class="takes" id="takes">
+        <p class="empty">No takes yet. Record one above.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 4. blind compare ─────────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">Blind compare</span>
+      <span class="step">04</span>
+    </div>
+    <div class="panel-body">
+      <p class="standfirst" style="font-size:.875rem">
+        Knowing which engine you're hearing biases you toward the one you expect to win. Pick two takes;
+        they're shuffled and unlabelled until you commit.
+      </p>
+      <div class="row">
+        <label class="field"><span>Take one</span><select id="cmpA"></select></label>
+        <label class="field"><span>Take two</span><select id="cmpB"></select></label>
+      </div>
+      <div class="blind-grid">
+        <button class="blind-btn" id="playX" disabled>Play X</button>
+        <button class="blind-btn" id="playY" disabled>Play Y</button>
+      </div>
+      <div class="row">
+        <button id="pickX" disabled>X sounds better</button>
+        <button id="pickY" disabled>Y sounds better</button>
+        <button class="ghost" id="reshuffle" disabled>Reshuffle</button>
+      </div>
+      <div class="verdict" id="reveal">Choose two takes to begin.</div>
+    </div>
+  </section>
+
+  <!-- ── what to listen for ───────────────────────────────────── -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="eyebrow">What to listen for</span>
+    </div>
+    <div class="panel-body">
+      <p class="standfirst" style="font-size:.875rem">
+        Not how much noise is gone — both engines manage that. Listen for what the denoiser
+        <em>breaks</em>. DeepFilterNet costs about 8&times; the CPU of RNNoise, so it has to win
+        audibly on these to earn it.
+      </p>
+      <dl class="cues">
+        <div class="cue"><dt>Word onsets</dt><dd>Do “p”, “t”, “k” arrive clipped, or vanish entirely?</dd></div>
+        <div class="cue"><dt>Sibilance</dt><dd>Do “s” and “sh” go watery, lispy, or metallic?</dd></div>
+        <div class="cue"><dt>Pumping</dt><dd>Does the background swell and duck around your pauses?</dd></div>
+        <div class="cue"><dt>Timbre</dt><dd>Noise-free but underwater? Do you still sound like you?</dd></div>
+      </dl>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const SR = 48000;
+
+  let stream = null, ctx = null, node = null, source = null;
+  let recording = false, chunks = [], recFrames = 0, stopAt = 0;
+  let takes = [], seq = 0;
+  let current = null;            // active playback source
+  let blind = null;              // {x, y} -> take ids, shuffled
+
+  // ---------- helpers ----------
+
+  const dbfs = (rms) => rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+  const fmtDb = (d) => Number.isFinite(d) ? d.toFixed(1) + " dB" : "−∞";
+  const fmtDur = (s) => s.toFixed(1) + "s";
+
+  function rmsOf(buf) {
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    return Math.sqrt(sum / buf.length);
+  }
+
+  function setStatus(msg) { $("status").textContent = msg; }
+
+  // ---------- permission + devices ----------
+
+  $("grant").addEventListener("click", async () => {
+    try {
+      const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+      probe.getTracks().forEach((t) => t.stop());
+      await listDevices();
+      $("grant-note").textContent = "Microphone enabled.";
+      $("device").disabled = false;
+      $("rec").disabled = false;
+    } catch (err) {
+      // Report the actual failure. The common one on a hosted page is that it
+      // runs in an iframe without microphone permission delegated to it, which
+      // no amount of clicking "allow" will fix — it has to be served directly.
+      const note = $("grant-note");
+      const name = err && err.name ? err.name : "Error";
+      let hint;
+      if (name === "NotAllowedError") {
+        hint = "Blocked. If this page is embedded in another page, the microphone " +
+               "cannot be delegated to it — run it from localhost instead (see below). " +
+               "Otherwise allow the microphone in the address bar and retry.";
+      } else if (name === "NotFoundError") {
+        hint = "No audio input devices found at all.";
+      } else if (name === "SecurityError") {
+        hint = "Blocked by the page's security policy — run it from localhost instead.";
+      } else {
+        hint = err && err.message ? err.message : "Unknown failure.";
+      }
+      note.innerHTML = "<b>" + escapeHtml(name) + "</b> — " + escapeHtml(hint) +
+        "<br>To run locally:  <code>cd ~/prj/consordino &amp;&amp; python3 -m http.server 8765</code> " +
+        "then open <code>http://localhost:8765/listening-test.html</code>";
+    }
+  });
+
+  async function listDevices() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const inputs = devices.filter((d) => d.kind === "audioinput");
+    const sel = $("device");
+    sel.innerHTML = "";
+    inputs.forEach((d) => {
+      const o = document.createElement("option");
+      o.value = d.deviceId;
+      o.textContent = d.label || "Unnamed input";
+      sel.appendChild(o);
+    });
+    // Default to BlackHole when present — that is the processed chain.
+    const bh = inputs.find((d) => /blackhole/i.test(d.label));
+    if (bh) sel.value = bh.deviceId;
+  }
+
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => {
+    if (!$("device").disabled) listDevices();
+  });
+
+  // ---------- recording ----------
+
+  async function startRecording() {
+    const deviceId = $("device").value;
+    const constraints = {
+      audio: {
+        deviceId: deviceId ? { exact: deviceId } : undefined,
+        channelCount: 1,
+        sampleRate: SR,
+        // Explicit, not omitted: the defaults are ON in Chrome, which would
+        // process on top of ConSordino and make the comparison meaningless.
+        noiseSuppression: $("ns").checked,
+        echoCancellation: $("ec").checked,
+        autoGainControl:  $("agc").checked
+      }
+    };
+
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
+    await ctx.resume();
+
+    source = ctx.createMediaStreamSource(stream);
+    // ScriptProcessor rather than MediaRecorder: MediaRecorder gives Opus, and
+    // lossy compression artifacts are exactly what this test is trying to hear.
+    node = ctx.createScriptProcessor(4096, 1, 1);
+
+    chunks = [];
+    recFrames = 0;
+
+    const seconds = parseInt($("dur").value, 10);
+    stopAt = seconds > 0 ? seconds * ctx.sampleRate : Infinity;
+
+    node.onaudioprocess = (e) => {
+      if (!recording) return;
+      const input = e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(input));
+      recFrames += input.length;
+
+      const r = rmsOf(input);
+      const d = dbfs(r);
+      const pct = Math.max(0, Math.min(100, (d + 60) / 60 * 100));
+      const fill = $("meter");
+      fill.style.width = pct + "%";
+      fill.classList.toggle("hot", d > -6);
+      $("level").textContent = fmtDb(d);
+
+      const left = (stopAt - recFrames) / ctx.sampleRate;
+      if (Number.isFinite(stopAt)) setStatus("Recording — " + Math.max(0, left).toFixed(1) + "s left");
+      if (recFrames >= stopAt) stopRecording();
+    };
+
+    // Zero-gain sink keeps the graph pulling without echoing to the speakers.
+    const sink = ctx.createGain();
+    sink.gain.value = 0;
+    source.connect(node);
+    node.connect(sink);
+    sink.connect(ctx.destination);
+
+    recording = true;
+    $("rec").textContent = "Stop";
+    $("dot").hidden = false;
+    setStatus("Recording…");
+  }
+
+  function stopRecording() {
+    if (!recording) return;
+    recording = false;
+
+    const total = chunks.reduce((n, c) => n + c.length, 0);
+    const data = new Float32Array(total);
+    let off = 0;
+    for (const c of chunks) { data.set(c, off); off += c.length; }
+
+    const rate = ctx.sampleRate;
+    node.disconnect(); source.disconnect();
+    stream.getTracks().forEach((t) => t.stop());
+    ctx.close();
+    node = source = stream = ctx = null;
+
+    $("rec").textContent = "Record";
+    $("dot").hidden = true;
+    $("meter").style.width = "0%";
+    $("level").textContent = "—";
+
+    if (total === 0) { setStatus("Nothing captured — is the device silent?"); return; }
+
+    const dsp = [];
+    if ($("ns").checked)  dsp.push("browser NS");
+    if ($("ec").checked)  dsp.push("browser EC");
+    if ($("agc").checked) dsp.push("browser AGC");
+
+    const deviceLabel = $("device").selectedOptions[0]?.textContent || "unknown";
+    takes.push({
+      id: ++seq,
+      tag: $("tag").value,
+      device: deviceLabel,
+      dsp,
+      data,
+      rate,
+      seconds: total / rate,
+      db: dbfs(rmsOf(data))
+    });
+    setStatus("Captured " + fmtDur(total / rate) + ".");
+    renderTakes();
+    renderCompareOptions();
+  }
+
+  $("rec").addEventListener("click", async () => {
+    if (recording) { stopRecording(); return; }
+    try { await startRecording(); }
+    catch (err) { setStatus("Could not open that device: " + err.message); }
+  });
+
+  // ---------- playback ----------
+
+  function stopPlayback() {
+    if (current) { try { current.stop(); } catch (_) {} current = null; }
+    document.querySelectorAll(".take.playing").forEach((el) => el.classList.remove("playing"));
+    document.querySelectorAll(".blind-btn.active").forEach((el) => el.classList.remove("active"));
+  }
+
+  function play(take, onEnd) {
+    stopPlayback();
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ac.createBuffer(1, take.data.length, take.rate);
+    buf.copyToChannel(take.data, 0);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.connect(ac.destination);
+    src.onended = () => { ac.close(); if (current === src) current = null; onEnd?.(); };
+    src.start();
+    current = src;
+  }
+
+  // ---------- takes list ----------
+
+  function renderTakes() {
+    const host = $("takes");
+    host.innerHTML = "";
+    if (takes.length === 0) {
+      host.innerHTML = '<p class="empty">No takes yet. Record one above.</p>';
+      return;
+    }
+    for (const t of takes) {
+      const row = document.createElement("div");
+      row.className = "take";
+      row.dataset.id = t.id;
+
+      const left = document.createElement("div");
+      left.innerHTML =
+        '<div class="take-name">' + escapeHtml(t.tag) +
+          '<span class="chip src">' + escapeHtml(shortDevice(t.device)) + "</span>" +
+          t.dsp.map((d) => '<span class="chip dsp">' + escapeHtml(d) + "</span>").join("") +
+        "</div>";
+      const meta = document.createElement("div");
+      meta.className = "take-meta";
+      meta.textContent = fmtDur(t.seconds) + "  ·  " + fmtDb(t.db) + " mean";
+      left.appendChild(meta);
+
+      const spacer = document.createElement("div");
+
+      const actions = document.createElement("div");
+      actions.className = "take-actions";
+      actions.append(
+        mkBtn("Play", () => {
+          row.classList.add("playing");
+          play(t, () => row.classList.remove("playing"));
+        }),
+        mkBtn("WAV", () => downloadWav(t)),
+        mkBtn("Delete", () => {
+          takes = takes.filter((x) => x.id !== t.id);
+          renderTakes(); renderCompareOptions();
+        })
+      );
+
+      row.append(left, spacer, actions);
+      host.appendChild(row);
+    }
+  }
+
+  function mkBtn(label, fn) {
+    const b = document.createElement("button");
+    b.className = "ghost";
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  const shortDevice = (d) => /blackhole/i.test(d) ? "BlackHole" : /macbook|built/i.test(d) ? "built-in mic" : d;
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---------- WAV export ----------
+
+  function downloadWav(take) {
+    const d = take.data, n = d.length;
+    const buf = new ArrayBuffer(44 + n * 2);
+    const view = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+
+    str(0, "RIFF"); view.setUint32(4, 36 + n * 2, true); str(8, "WAVE");
+    str(12, "fmt "); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, take.rate, true); view.setUint32(28, take.rate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    str(36, "data"); view.setUint32(40, n * 2, true);
+
+    for (let i = 0; i < n; i++) {
+      const s = Math.max(-1, Math.min(1, d[i]));
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+
+    const url = URL.createObjectURL(new Blob([view], { type: "audio/wav" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = take.tag.replace(/\s+/g, "-").toLowerCase() + "-" + take.id + ".wav";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ---------- blind compare ----------
+
+  function renderCompareOptions() {
+    for (const id of ["cmpA", "cmpB"]) {
+      const sel = $(id), prev = sel.value;
+      sel.innerHTML = "";
+      takes.forEach((t) => {
+        const o = document.createElement("option");
+        o.value = t.id;
+        o.textContent = t.tag + " · " + fmtDur(t.seconds);
+        sel.appendChild(o);
+      });
+      if (takes.some((t) => String(t.id) === prev)) sel.value = prev;
+      else if (takes.length > 1 && id === "cmpB") sel.value = takes[1].id;
+    }
+    shuffle();
+  }
+
+  function shuffle() {
+    const a = takes.find((t) => String(t.id) === $("cmpA").value);
+    const b = takes.find((t) => String(t.id) === $("cmpB").value);
+    const ready = a && b && a.id !== b.id;
+
+    ["playX", "playY", "pickX", "pickY", "reshuffle"].forEach((id) => { $(id).disabled = !ready; });
+
+    if (!ready) {
+      blind = null;
+      $("reveal").textContent = takes.length < 2
+        ? "Record at least two takes to compare."
+        : "Pick two different takes.";
+      return;
+    }
+    blind = Math.random() < 0.5 ? { x: a, y: b } : { x: b, y: a };
+    $("reveal").textContent = "Shuffled. X and Y are hidden until you pick.";
+  }
+
+  $("cmpA").addEventListener("change", shuffle);
+  $("cmpB").addEventListener("change", shuffle);
+  $("reshuffle").addEventListener("click", shuffle);
+
+  $("playX").addEventListener("click", () => {
+    if (!blind) return;
+    $("playX").classList.add("active");
+    play(blind.x, () => $("playX").classList.remove("active"));
+  });
+  $("playY").addEventListener("click", () => {
+    if (!blind) return;
+    $("playY").classList.add("active");
+    play(blind.y, () => $("playY").classList.remove("active"));
+  });
+
+  function decide(which) {
+    if (!blind) return;
+    const won = which === "X" ? blind.x : blind.y;
+    const lost = which === "X" ? blind.y : blind.x;
+    $("reveal").innerHTML =
+      "You chose <b>" + escapeHtml(which) + "</b>, which was <b>" + escapeHtml(won.tag) +
+      "</b> (" + fmtDb(won.db) + "). The other was <b>" + escapeHtml(lost.tag) +
+      "</b> (" + fmtDb(lost.db) + "). Reshuffle and repeat a few times — one trial is a coin flip.";
+    stopPlayback();
+  }
+  $("pickX").addEventListener("click", () => decide("X"));
+  $("pickY").addEventListener("click", () => decide("Y"));
+
+  renderCompareOptions();
+})();
+</script>

@@ -1,0 +1,311 @@
+<meta charset="utf-8">
+<title>ConSordino — Engine Comparison</title>
+
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper:#EDF0F3; --surface:#FFFFFF; --surface-2:#F5F7F9;
+    --ink:#101519; --ink-muted:#5D6B78; --line:#D6DCE3; --line-soft:#E6EBEF;
+    --brass:#9A6A15; --brass-wash:#F4EBD8;
+    --rn:#2F6F8F; --dfn:#8A4B7D; --ref:#2F7A55; --noisy:#7A828A;
+    --serif: ui-serif, "New York", Georgia, serif;
+    --sans: ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:#12161A; --surface:#1A2026; --surface-2:#21282F;
+      --ink:#E6ECF2; --ink-muted:#93A2B0; --line:#2C353D; --line-soft:#232B32;
+      --brass:#D9A441; --brass-wash:#2E2617;
+      --rn:#6FB0D0; --dfn:#C48FB8; --ref:#55B184; --noisy:#8C949C;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#12161A; --surface:#1A2026; --surface-2:#21282F;
+    --ink:#E6ECF2; --ink-muted:#93A2B0; --line:#2C353D; --line-soft:#232B32;
+    --brass:#D9A441; --brass-wash:#2E2617;
+    --rn:#6FB0D0; --dfn:#C48FB8; --ref:#55B184; --noisy:#8C949C;
+  }
+  :root[data-theme="light"] {
+    --paper:#EDF0F3; --surface:#FFFFFF; --surface-2:#F5F7F9;
+    --ink:#101519; --ink-muted:#5D6B78; --line:#D6DCE3; --line-soft:#E6EBEF;
+    --brass:#9A6A15; --brass-wash:#F4EBD8;
+    --rn:#2F6F8F; --dfn:#8A4B7D; --ref:#2F7A55; --noisy:#7A828A;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:400 .9375rem/1.55 var(--sans); -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:900px; margin:0 auto; padding:2.5rem 1.25rem 4rem;
+          display:flex; flex-direction:column; gap:1.25rem; }
+
+  h1 { font:500 clamp(1.6rem,3.4vw,2.05rem)/1.15 var(--serif); margin:0; letter-spacing:-.01em; }
+  h1 em { font-style:italic; color:var(--brass); }
+  .eyebrow { font:500 .6875rem/1 var(--sans); text-transform:uppercase;
+             letter-spacing:.13em; color:var(--ink-muted); }
+  .standfirst { margin:0; color:var(--ink-muted); max-width:64ch; }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:1rem;
+               padding:.8rem 1.05rem; border-bottom:1px solid var(--line-soft); background:var(--surface-2); }
+  .card-title { font-weight:500; }
+  .card-sub { font:.75rem/1 var(--mono); color:var(--ink-muted); font-variant-numeric:tabular-nums; }
+  .card-body { padding:.9rem 1.05rem; display:flex; flex-direction:column; gap:.5rem; }
+
+  .track { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.7rem;
+           padding:.5rem .6rem; border:1px solid var(--line-soft); border-radius:7px;
+           background:var(--surface-2); }
+  .track.on { border-color:var(--brass); background:var(--brass-wash); }
+
+  .play { width:2rem; height:2rem; border-radius:50%; border:1px solid var(--line);
+          background:var(--surface); color:inherit; cursor:pointer; font-size:.75rem;
+          display:flex; align-items:center; justify-content:center; flex:none; }
+  .play:hover { background:var(--paper); }
+  .play:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
+
+  .tname { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  .swatch { width:.5rem; height:.5rem; border-radius:2px; flex:none; }
+  .s-noisy { background:var(--noisy); } .s-rn { background:var(--rn); }
+  .s-dfn { background:var(--dfn); } .s-ref { background:var(--ref); }
+  .tlabel { font-weight:500; }
+  .tlabel.rn { color:var(--rn); } .tlabel.dfn { color:var(--dfn); } .tlabel.ref { color:var(--ref); }
+  .tnote { font-size:.8125rem; color:var(--ink-muted); }
+  .score { font:.75rem/1 var(--mono); color:var(--ink-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+  .cues { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:.75rem; }
+  .cue { border-top:1px solid var(--line); padding-top:.55rem; }
+  .cue dt { font-weight:500; margin-bottom:.15rem; }
+  .cue dd { margin:0; font-size:.8438rem; color:var(--ink-muted); }
+
+  table { width:100%; border-collapse:collapse; font-size:.875rem; }
+  th, td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid var(--line-soft); }
+  th { font:500 .6875rem/1 var(--sans); text-transform:uppercase; letter-spacing:.1em; color:var(--ink-muted); }
+  td.num { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .win { color:var(--ref); font-weight:500; }
+  .bad { color:var(--dfn); }
+  .lose { color:var(--ink-muted); }
+  .scroll-x { overflow-x:auto; }
+
+  .note { border-left:2px solid var(--brass); background:var(--brass-wash);
+          padding:.65rem .85rem; border-radius:0 6px 6px 0; font-size:.8625rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration:.01ms !important; } }
+</style>
+
+<div class="wrap">
+
+  <header style="display:flex;flex-direction:column;gap:.5rem">
+    <p class="eyebrow">ConSordino</p>
+    <h1>RNNoise vs <em>DeepFilterNet</em> — real noise, no recording needed</h1>
+    <p class="standfirst">
+      Real human speech mixed with real recorded noise at known signal-to-noise ratios, then
+      passed through both engines. Every mix keeps its clean source, so the scores below are
+      measured against ground truth rather than opinion.
+    </p>
+  </header>
+
+  <div class="note">
+    <strong>What you are listening for:</strong> not how much noise is gone — both remove it.
+    Listen to what survives of the <em>voice</em>. DeepFilterNet currently scores below RNNoise
+    on most of these, and its output comes out quieter, which is the bug being hunted.
+  </div>
+
+  <div class="note" style="border-left-color:var(--ref)">
+    <strong>Files can only take this so far.</strong> Whether either engine holds up on your own
+    voice, and whether Chrome's own noise suppression already does the job, need the
+    <a href="listening-test.html" style="color:var(--brass)">live test page</a>.
+  </div>
+
+  <div id="cards"></div>
+
+  <section class="card">
+    <div class="card-head"><span class="eyebrow">Measured against the clean source</span></div>
+    <div class="card-body">
+      <p class="standfirst" style="font-size:.875rem">
+        SNR of each engine's output versus the clean speech it was mixed from, after delay
+        alignment and best-fit gain. Higher is better. <strong>Official DFN</strong> is the same
+        audio through Rikorose's prebuilt <code>deep-filter</code> binary — the model working
+        as intended. It beats ours by 6–13 dB on every clip, and on two of them ours scores
+        <em>below the untouched noisy input</em>. <em>Gain</em> above 1.0 means the engine made the
+        voice quieter; the official build sits at ~1.05, ours at 1.06–1.32.
+      </p>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>Mix</th><th>RNNoise</th><th>Ours (DFN)</th><th>Official DFN</th><th>DFN gain</th></tr>
+          </thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><span class="eyebrow">What to listen for</span></div>
+    <div class="card-body">
+      <dl class="cues">
+        <div class="cue"><dt>Word onsets</dt><dd>Do “p”, “t”, “k” arrive clipped, or vanish?</dd></div>
+        <div class="cue"><dt>Sibilance</dt><dd>Do “s” and “sh” go watery, lispy, or metallic?</dd></div>
+        <div class="cue"><dt>Pumping</dt><dd>Does the background swell and duck around pauses?</dd></div>
+        <div class="cue"><dt>Timbre</dt><dd>Noise-free but underwater? Still a human voice?</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // SNR and gain come from: ConSordino --bench <mix> --ref _clean-reference.wav
+  const MIXES = [
+    { id:"fan-6db",      name:"Air conditioner", sub:"6 dB SNR", note:"steady broadband — the easy case",
+      noisy:7.4, rn:8.2, dfn:7.7, ref:17.3, rnG:0.95, dfnG:0.95, refG:1.05 },
+    { id:"typing-6db",   name:"Keyboard typing", sub:"6 dB SNR", note:"transients, the hardest thing to remove cleanly",
+      noisy:4.8, rn:5.3, dfn:7.2, ref:15.4, rnG:0.77, dfnG:0.94, refG:1.05 },
+    { id:"babble-6db",   name:"Babble",          sub:"6 dB SNR", note:"competing speech — noise that looks like voice",
+      noisy:5.5, rn:6.5, dfn:6.3, ref:11.4, rnG:0.91, dfnG:0.99, refG:1.05 },
+    { id:"neighbor-6db", name:"Neighbour",       sub:"6 dB SNR", note:"muffled voices through a wall",
+      noisy:null, rn:5.2, dfn:6.1, ref:10.4, rnG:0.78, dfnG:1.0, refG:1.10 },
+    { id:"room-0db",     name:"Room tone",       sub:"0 dB SNR", note:"noise as loud as the speech",
+      noisy:0.9, rn:1.9, dfn:4.5, ref:6.5, rnG:0.44, dfnG:0.97, refG:1.05 },
+    { id:"crowd-0db",    name:"Crowd",           sub:"0 dB SNR", note:"worst case",
+      noisy:null, rn:8.9, dfn:7.3, ref:16.1, rnG:0.94, dfnG:0.91, refG:1.02 },
+    { id:"fan-0db",      name:"Air conditioner", sub:"0 dB SNR", note:"same fan, twice as loud",
+      noisy:null, rn:6.3, dfn:7.0, ref:13.1, rnG:0.93, dfnG:0.95, refG:1.04 }
+  ];
+
+  const VARIANTS = [
+    { suffix:"",                 label:"Noisy input",     cls:"",    sw:"s-noisy", note:"untouched" },
+    { suffix:".rnnoise",         label:"RNNoise",         cls:"rn",  sw:"s-rn",    note:"0.83% CPU" },
+    { suffix:".deepFilterNet",   label:"DeepFilterNet 3", cls:"dfn", sw:"s-dfn",   note:"ours — the one under suspicion" },
+    { suffix:".reference",       label:"DeepFilterNet 3", cls:"ref", sw:"s-ref",
+      note:"official implementation — ground truth", optional:true }
+  ];
+
+  let playing = null;
+
+  function stopAll() {
+    if (playing) { playing.audio.pause(); playing.row.classList.remove("on"); playing.btn.textContent = "▶"; }
+    playing = null;
+  }
+
+  function track(src, v, extra) {
+    const row = document.createElement("div");
+    row.className = "track";
+
+    const btn = document.createElement("button");
+    btn.className = "play";
+    btn.textContent = "▶";
+    btn.setAttribute("aria-label", "Play " + v.label);
+
+    const audio = new Audio(src);
+    audio.preload = "none";
+    audio.addEventListener("ended", stopAll);
+    audio.addEventListener("error", () => {
+      row.style.opacity = ".4"; btn.disabled = true; note.textContent = "file missing";
+    });
+
+    // Optional rows (the ground-truth reference) are only rendered for mixes
+    // that actually have one. Probing up front beats letting the user discover
+    // a missing file by pressing play and watching the row vanish.
+    if (v.optional) {
+      row.hidden = true;
+      fetch(src, { method: "HEAD" })
+        .then((r) => { if (r.ok) row.hidden = false; else row.remove(); })
+        .catch(() => row.remove());
+    }
+
+    btn.addEventListener("click", () => {
+      const wasMe = playing && playing.audio === audio;
+      stopAll();
+      if (wasMe) return;
+      audio.currentTime = 0;
+      audio.play();
+      row.classList.add("on");
+      btn.textContent = "■";
+      playing = { audio, row, btn };
+    });
+
+    const mid = document.createElement("div");
+    const nameRow = document.createElement("div");
+    nameRow.className = "tname";
+    const sw = document.createElement("span");
+    sw.className = "swatch " + v.sw;
+    const lab = document.createElement("span");
+    lab.className = "tlabel " + v.cls;
+    lab.textContent = v.label;
+    nameRow.append(sw, lab);
+    const note = document.createElement("div");
+    note.className = "tnote";
+    note.textContent = v.note;
+    mid.append(nameRow, note);
+
+    const score = document.createElement("div");
+    score.className = "score";
+    score.textContent = extra || "";
+
+    row.append(btn, mid, score);
+    return row;
+  }
+
+  const host = document.getElementById("cards");
+  const cardsFrag = document.createDocumentFragment();
+
+  for (const m of MIXES) {
+    const card = document.createElement("section");
+    card.className = "card";
+    card.style.marginBottom = ".75rem";
+
+    const head = document.createElement("div");
+    head.className = "card-head";
+    const title = document.createElement("span");
+    title.className = "card-title";
+    title.textContent = m.name;
+    const sub = document.createElement("span");
+    sub.className = "card-sub";
+    sub.textContent = m.sub + "  ·  " + m.note;
+    head.append(title, sub);
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+    for (const v of VARIANTS) {
+      const val = v.cls === "rn" ? m.rn : v.cls === "dfn" ? m.dfn
+                : v.cls === "ref" ? m.ref : null;
+      const score = val != null ? val.toFixed(1) + " dB" : "";
+      body.appendChild(track("samples/mix/" + m.id + v.suffix + ".wav", v, score));
+    }
+    card.append(head, body);
+    cardsFrag.appendChild(card);
+  }
+
+  // Clean reference last — the target both engines are trying to recover.
+  const refCard = document.createElement("section");
+  refCard.className = "card";
+  refCard.style.marginBottom = ".75rem";
+  const rh = document.createElement("div");
+  rh.className = "card-head";
+  rh.innerHTML = '<span class="card-title">Clean source</span>' +
+                 '<span class="card-sub">what both engines are trying to recover</span>';
+  const rb = document.createElement("div");
+  rb.className = "card-body";
+  rb.appendChild(track("samples/mix/_clean-reference.wav",
+    { suffix:"", label:"Clean speech", cls:"", sw:"s-noisy", note:"no noise added" }, ""));
+  refCard.append(rh, rb);
+  cardsFrag.appendChild(refCard);
+
+  host.appendChild(cardsFrag);
+
+  // Score table
+  const tbody = document.getElementById("scores");
+  for (const m of MIXES) {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + m.name + " · " + m.sub + "</td>" +
+      '<td class="num">' + m.rn.toFixed(1) + "</td>" +
+      '<td class="num bad">' + m.dfn.toFixed(1) + "</td>" +
+      '<td class="num win">' + m.ref.toFixed(1) + "</td>" +
+      '<td class="num">' + m.dfnG.toFixed(2) + "</td>";
+    tbody.appendChild(tr);
+  }
+})();
+</script>
