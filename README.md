@@ -50,9 +50,13 @@ This project is **GPL-3.0**, inherited from BlackHole — see `NOTICE`.
 Rebuilding the driver does nothing until `sudo driver/install.sh` is re-run —
 the installed copy is a copy.
 
-The app is ad-hoc signed, so its signature changes on every rebuild and macOS may
-ask for microphone access again. If it silently fails instead of asking:
-`tccutil reset Microphone com.naifuu.consordino`.
+**Rebuilding costs a microphone prompt.** TCC keys the grant on signing identity
+plus bundle ID, and ad-hoc signing has no stable identity — the code hash *is*
+the identity, so every rebuild looks like a different app. macOS then denies
+silently rather than re-prompting, which presents as "the app runs but the device
+never appears". `app/build.sh` therefore resets the permission on every build, so
+you get a visible prompt instead. Allow it. A stable self-signed identity would
+remove this entirely.
 
 # Local tools
 
@@ -60,7 +64,7 @@ ask for microphone access again. If it silently fails instead of asking:
 # Cost of each engine on a file (throughput, not realtime — see the note below)
 app/.build/release/ConSordino --bench samples/mix/fan-6db.wav
 
-# Score against a clean reference; add --sweep for the attenuation sweep
+# Score against a clean reference
 app/.build/release/ConSordino --bench samples/mix/fan-6db.wav \
     --ref samples/mix/_clean-reference.wav
 
@@ -214,11 +218,13 @@ ranking; use this number to catch things that are broken.
 | fan 0 dB | 4.5 | 7.0 | 13.1 |
 
 Best-fit gain went from 1.06-1.32 to 0.91-1.00, so the "too quiet" symptom is
-gone. One unresolved lead: the exported model may be internally misaligned (DF
-branch reads `spec_buf[5:10]`, mask branch reads `spec_buf[-1]`), which would put
-bins 0-95 two hops behind the rest. Sweeping a uniform output offset changed
-nothing, but that test cannot detect a band-relative shift. Perceptually minor,
-so it is parked.
+gone, and by ear the result is close to indistinguishable from the official
+build. One unresolved lead, parked: the exported model may be internally
+misaligned (DF branch reads `spec_buf[5:10]`, mask branch reads `spec_buf[-1]`),
+which would put bins 0-95 two hops behind the rest. A uniform output-offset
+sweep changed nothing, but that test cannot detect a band-relative shift, so it
+neither confirmed nor refuted the idea. The sweep scaffolding has been removed;
+confirming it would need an impulse test.
 
 ## Measured cost, live
 
@@ -304,10 +310,11 @@ decision, not a performance one. Listen to the generated
 
 ## What "off" means
 
-Bypass must **pass the raw mic through** to BlackHole, not stop the process. If
-the process stops, BlackHole emits silence — Meet still shows BlackHole selected
-and you are simply inaudible, with no warning. Bypass = the audio path keeps
-running, the denoise call is skipped.
+Bypass **passes the raw mic through**; it does not stop the chain. Stopping is a
+separate, deliberate action ("Release Microphone", behind the Option key), and it
+takes the virtual device out of Meet's picker with it — so stopping cannot leave
+you selected-but-silent. Bypass keeps the audio path running and skips only the
+denoise call.
 
 ## Open risks
 

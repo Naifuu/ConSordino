@@ -136,10 +136,6 @@ class DeepFilterNetDSP {
     // OLA Accumulator (Strict Alignment)
     private var olaBuffer: [Float] = []
     private var tmpAdd = [Float](repeating: 0, count: 960)
-
-    /// Hops to delay the enhanced frame by before overlap-add. 0 = original
-    /// behaviour. Settable for measurement; see the comment at the OLA site.
-    static var outputFrameOffset = 0
     
     init() {
         // Init State Buffers (Zero)
@@ -494,7 +490,7 @@ class DeepFilterNetDSP {
         // (target frame 7), which would mean the two halves of enhanced_spec
         // come from different times. Rather than argue that from the MIL, this
         // makes it measurable: sweep the offset and see which scores best.
-        let off = DeepFilterNetDSP.outputFrameOffset * hopSize
+        let off = 0
         vDSP_vadd(recoveredReal, 1,
                   Array(olaBuffer[off..<(off + frameSize)]), 1,
                   &tmpAdd, 1, vDSP_Length(frameSize))

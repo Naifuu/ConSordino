@@ -18,7 +18,7 @@ enum LiveMeasure {
             ? .deepFilterNet : .rnnoise
         let seconds = args.compactMap(Double.init).first ?? 20
 
-        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+        if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized {
             var granted = false
             let sem = DispatchSemaphore(value: 0)
             AVCaptureDevice.requestAccess(for: .audio) { granted = $0; sem.signal() }
@@ -27,23 +27,23 @@ enum LiveMeasure {
                 FileHandle.standardError.write(Data("microphone access denied\n".utf8))
                 return 1
             }
-            return start(kind: kind, seconds: seconds)
         }
         return start(kind: kind, seconds: seconds)
     }
 
     private static func start(kind: SuppressorKind, seconds: Double) -> Int32 {
+        // "bypass" measures the audio path with the denoiser skipped, which
+        // separates the cost of the plumbing (two AUHALs, rings, worker) from
+        // the cost of the engine itself.
+        let bypass = CommandLine.arguments.contains("bypass")
+
         print("ConSordino live measurement")
-        print("engine: \(CommandLine.arguments.contains("bypass") ? "bypass" : kind.displayName)   duration: \(Int(seconds))s\n")
+        print("engine: \(bypass ? "bypass" : kind.displayName)   duration: \(Int(seconds))s\n")
 
         // Baseline before the chain exists, so the engine's own cost is
         // separable from the process's fixed overhead.
         let baseRSS = residentMB()
         let engine = AudioEngine(kind: kind)
-        // "bypass" measures the audio path with the denoiser skipped, which
-        // separates the cost of the plumbing (two AUHALs, rings, worker) from
-        // the cost of the engine itself.
-        let bypass = CommandLine.arguments.contains("bypass")
         engine.denoiseEnabled = !bypass
 
         do { try engine.start() } catch {

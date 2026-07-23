@@ -83,7 +83,17 @@ ditto "$APP" "$DEST"
 echo
 echo "Installed: $DEST"
 echo "Run:       open \"$DEST\""
+# TCC keys the microphone grant on (signing identity, bundle ID). Ad-hoc signing
+# has no stable identity — the code hash IS the identity — so every rebuild looks
+# like a different app and the existing grant no longer matches. macOS then
+# usually denies silently rather than re-prompting, which presents as "the app
+# runs but the device never appears".
+#
+# Resetting here makes the rebuild cost a visible permission prompt instead of a
+# silent failure. The durable fix is a stable self-signed identity; this is the
+# lazy version that removes the confusing failure mode.
+tccutil reset Microphone "${BUNDLE_ID}" >/dev/null 2>&1 || true
+
 echo
-echo "Note: the ad-hoc signature changes on every rebuild, so macOS may ask for"
-echo "microphone access again. If it silently fails instead of asking:"
-echo "    tccutil reset Microphone ${BUNDLE_ID}"
+echo "Microphone permission was reset (ad-hoc signing changes identity on every"
+echo "rebuild). macOS will ask again on next launch — allow it."

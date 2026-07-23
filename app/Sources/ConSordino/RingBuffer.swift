@@ -48,7 +48,9 @@ final class RingBuffer: @unchecked Sendable {
     func write(_ src: UnsafePointer<Float>, count n: Int) {
         let w = writeIndex.load(ordering: .relaxed)      // only we write this
         let r = readIndex.load(ordering: .acquiring)
-        guard capacity - Int(w &- r) >= n else { return }
+        // Same clamp as `count`: Int(w &- r) on a corrupted pair traps, and
+        // this runs on a realtime thread.
+        guard capacity - (w >= r ? Int(w &- r) : 0) >= n else { return }
 
         for i in 0..<n {
             storage[Int((w &+ UInt64(i)) % UInt64(capacity))] = src[i]
@@ -62,7 +64,7 @@ final class RingBuffer: @unchecked Sendable {
     func read(into dst: UnsafeMutablePointer<Float>, count n: Int) {
         let r = readIndex.load(ordering: .relaxed)       // only we write this
         let w = writeIndex.load(ordering: .acquiring)
-        let have = min(Int(w &- r), n)
+        let have = min(w >= r ? Int(w &- r) : 0, n)
 
         for i in 0..<have {
             dst[i] = storage[Int((r &+ UInt64(i)) % UInt64(capacity))]

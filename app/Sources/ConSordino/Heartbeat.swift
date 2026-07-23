@@ -17,13 +17,14 @@ final class Heartbeat {
     static let path = "/tmp/.consordino-visible"
 
     private var timer: DispatchSourceTimer?
-    private let queue = DispatchQueue(label: "com.naifuu.consordino.heartbeat")
 
     func start() {
         guard timer == nil else { return }
         touch()
 
-        let t = DispatchSource.makeTimerSource(queue: queue)
+        // Main queue: one stat + one utimes every 2 s is nothing, and it puts
+        // `failed` on the same thread as the menu code that reads it.
+        let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 2, repeating: 2, leeway: .milliseconds(250))
         t.setEventHandler { [weak self] in self?.touch() }
         t.resume()

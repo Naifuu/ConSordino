@@ -49,7 +49,6 @@ clang -bundle -O2 -arch arm64 -arch x86_64 \
   -DkDriver_Name="\"${DRIVER_NAME}\"" \
   -DkPlugIn_BundleID="\"${BUNDLE_ID}\"" \
   -DkDevice_Name="\"${DEVICE_NAME}\"" \
-  -DkDevice2_Name="\"${DEVICE_NAME} Feed\"" \
   -DkManufacturer_Name="\"${MANUFACTURER}\"" \
   -DkNumber_Of_Channels=${CHANNELS} \
   -DkSampleRates=48000 \

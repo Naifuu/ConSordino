@@ -82,7 +82,7 @@ final class AudioEngine {
         }
     }
 
-    static var defaultInputDevice: InputDevice? {
+    static var defaultInputID: AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDefaultInputDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -92,7 +92,7 @@ final class AudioEngine {
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject),
                                          &address, 0, nil, &size, &id) == noErr
         else { return nil }
-        return inputDevices().first { $0.id == id }
+        return id
     }
 
     /// Preference first, then the system default, then anything at all.
@@ -101,7 +101,7 @@ final class AudioEngine {
         if let uid = preferredInputUID, let match = devices.first(where: { $0.uid == uid }) {
             return match
         }
-        return defaultInputDevice ?? devices.first
+        return devices.first { $0.id == defaultInputID } ?? devices.first
     }
     /// Our own driver, and only ours. A fallback to BlackHole was removed: the
     /// menu text and the engine resolved it independently, so they could end up
@@ -452,14 +452,14 @@ final class AudioEngine {
         var dev = device
         try check(AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice,
                                        kAudioUnitScope_Global, 0, &dev, UInt32(MemoryLayout<AudioDeviceID>.size)),
-                  "Selecting BlackHole")
+                  "Selecting the output device")
 
-        // BlackHole is stereo; we duplicate the mono mic across both channels.
+        // The virtual device is stereo; duplicate the mono mic across both.
         var format = monoFormat(channels: 2)
         try check(AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat,
                                        kAudioUnitScope_Input, 0, &format,
                                        UInt32(MemoryLayout<AudioStreamBasicDescription>.size)),
-                  "Setting the BlackHole format")
+                  "Setting the output format")
 
         var callback = AURenderCallbackStruct(
             inputProc: outputRenderCallback,
@@ -565,7 +565,6 @@ final class AudioEngine {
     func setSuppressor(_ newKind: SuppressorKind) {
         guard newKind != kind else { return }
         let replacement = newKind.makeSuppressor()
-        replacement.reset()
         suppressorLock.lock()
         suppressor = replacement
         suppressorLock.unlock()
@@ -620,7 +619,7 @@ final class AudioEngine {
         }
         ring.read(into: dst, count: Int(frames))
 
-        // Duplicate mono across any remaining channels (BlackHole is stereo).
+        // Duplicate mono across any remaining channels.
         for i in 1..<buffers.count {
             if let data = buffers[i].mData {
                 memcpy(data, mono, Int(frames) * 4)

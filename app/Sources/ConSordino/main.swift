@@ -14,6 +14,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var feedbackLoop = false
     private var startupError: Error?
     private var healthTimer: DispatchSourceTimer?
+    /// `start()` retries for up to 3 s, and the menu offers "Reconnect
+    /// Microphone" throughout. Without this, a click during that window starts
+    /// a second retry chain; whichever one loses then calls heartbeat.stop()
+    /// on a running engine, and the device vanishes from Meet while the menu
+    /// still says "Denoising" — the exact failure the heartbeat prevents.
+    private var starting = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -56,13 +62,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(250))
         t.setEventHandler { [weak self] in
-            guard let self else { return }
+            guard let self, self.engine.isRunning else { return }
             let now = self.engine.pollHealth()
             let loop = AudioEngine.outputDeviceIsAlsoSystemOutput
-            // Only redraw when something actually changed; this runs forever.
-            if now != self.health || loop != self.feedbackLoop {
+            // Refreshed here too: the icon badge for "an app is hearing
+            // silence" is drawn from this, and reading it only on menu open
+            // meant the one state that silently ruins a call was the one the
+            // timer never re-checked.
+            let inUse = AudioEngine.outputDeviceIsInUse
+            if now != self.health || loop != self.feedbackLoop || inUse != self.deviceInUse {
                 self.health = now
                 self.feedbackLoop = loop
+                self.deviceInUse = inUse
                 self.updateIcon()
             }
         }
@@ -98,10 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// the user doing anything — DeepFilterNet finishing its load, an app
     /// grabbing the device, the device vanishing — is correct whenever the menu
     /// is actually visible, and costs nothing when it is not.
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        deviceInUse = AudioEngine.outputDeviceIsInUse
-        populate(menu)
-    }
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuildMenu() }
 
     // MARK: - Menu
 
@@ -166,14 +174,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if inputs.count > 1 {
             menu.addItem(.separator())
             menu.addItem(.sectionHeader(title: "Microphone"))
+            let defaultID = AudioEngine.defaultInputID
             for input in inputs {
                 let item = NSMenuItem(title: input.name,
                                       action: #selector(selectInput(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = input.uid
                 item.state = (input.uid == AudioEngine.activeInput?.uid) ? .on : .off
-                if AudioEngine.preferredInputUID == nil,
-                   input.uid == AudioEngine.defaultInputDevice?.uid {
+                if AudioEngine.preferredInputUID == nil, input.id == defaultID {
                     item.subtitle = "System default"
                 }
                 menu.addItem(item)
@@ -201,8 +209,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let quit = NSMenuItem(title: "Quit ConSordino", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
-
-        updateIcon()
     }
 
     private func statusLine() -> String {
@@ -211,11 +217,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return startupError.localizedDescription
                 .split(separator: "\n").first.map(String.init) ?? "Could not start"
         }
-        guard engine.isRunning else {
-            return deviceInUse
-                ? "Stopped — apps using \(device) hear silence"
-                : "Stopped — nothing is being sent"
-        }
+        // The "an app is hearing silence" case is the warning line's job; it
+        // does not need saying twice on adjacent rows.
+        guard engine.isRunning else { return "Stopped" }
         guard engine.denoiseEnabled else { return "Bypassed — sending your raw mic → \(device)" }
         guard engine.isSuppressorReady else {
             return "Loading \(engine.kind.displayName)…"
@@ -273,6 +277,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func startEngine() { start(userInitiated: true) }
 
     private func start(userInitiated: Bool) {
+        guard !starting else { return }
+        starting = true
         // The device must exist before the engine can open it, and must stop
         // existing when the engine does — otherwise "Release Microphone" leaves
         // Meet holding a device that produces nothing, which is the exact
@@ -307,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func finishStart(userInitiated: Bool, error: Error?) {
+        starting = false
         startupError = error
         if let error {
             heartbeat.stop()
@@ -340,7 +347,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         AudioEngine.preferredInputUID = uid
         guard engine.isRunning else { rebuildMenu(); return }
         engine.stop()
-        do { try engine.start() } catch { present(error) }
+        do {
+            try engine.start()
+            startupError = nil
+        } catch {
+            startupError = error
+            present(error)
+        }
         rebuildMenu()
     }
 
@@ -365,12 +378,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-// Headless modes share the app's exact engine code paths.
+// Headless modes share the app's exact engine code paths. --bench only reads
+// files, so it runs before the lock; --live opens the microphone and writes to
+// the virtual device, so it must be behind it.
 let args = CommandLine.arguments
-if let liveIndex = args.firstIndex(of: "--live") {
-    exit(LiveMeasure.run(args: Array(args[(liveIndex + 1)...])))
-}
-
 if let benchIndex = args.firstIndex(of: "--bench") {
     exit(Benchmark.run(paths: Array(args[(benchIndex + 1)...])))
 }
@@ -389,6 +400,10 @@ if lockFD < 0 || flock(lockFD, LOCK_EX | LOCK_NB) != 0 {
     NSApp.activate(ignoringOtherApps: true)
     alert.runModal()
     exit(0)
+}
+
+if let liveIndex = args.firstIndex(of: "--live") {
+    exit(LiveMeasure.run(args: Array(args[(liveIndex + 1)...])))
 }
 
 let app = NSApplication.shared

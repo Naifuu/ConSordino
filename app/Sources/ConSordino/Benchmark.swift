@@ -16,14 +16,8 @@ enum Benchmark {
     /// the reference, one that is broken does not.
     static var reference: [Float]?
 
-    static var sweep = false
-
     static func run(paths: [String]) -> Int32 {
         var paths = paths
-        if let i = paths.firstIndex(of: "--sweep") {
-            sweep = true
-            paths.remove(at: i)
-        }
         if let i = paths.firstIndex(of: "--ref"), i + 1 < paths.count {
             reference = loadMono48k(paths[i + 1])
             paths.removeSubrange(i...(i + 1))
@@ -47,16 +41,9 @@ enum Benchmark {
             print(String(format: "%@  (%.1f s, %d samples)",
                          (path as NSString).lastPathComponent, seconds, samples.count))
             print(String(repeating: "-", count: 64))
-            if !sweep {
-                print(reference == nil
-                      ? row("engine", "cpu %", "xRT", "RSS MB", "out dB")
-                      : row("engine", "out dB", "delay", "gain", "SNR vs ref"))
-            }
-
-            if sweep, let ref = reference {
-                sweepAtten(samples: samples, ref: ref)
-                continue
-            }
+            print(reference == nil
+                  ? row("engine", "cpu %", "xRT", "RSS MB", "out dB")
+                  : row("engine", "out dB", "delay", "gain", "SNR vs ref"))
             let stem = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
             let dir = URL(fileURLWithPath: path).deletingLastPathComponent()
             for kind in SuppressorKind.allCases {
@@ -73,10 +60,14 @@ enum Benchmark {
 
     private static func row(_ a: String, _ b: String, _ c: String,
                             _ d: String, _ e: String) -> String {
-        String(format: "%-18s%9s%9s%10s%10s",
-               (a as NSString).utf8String!, (b as NSString).utf8String!,
-               (c as NSString).utf8String!, (d as NSString).utf8String!,
-               (e as NSString).utf8String!)
+        // Not String(format:) with %@ — Swift ignores field widths for object
+        // formats, and the columns collapse.
+        func pad(_ s: String, _ n: Int, right: Bool = false) -> String {
+            let gap = String(repeating: " ", count: max(0, n - s.count))
+            return right ? gap + s : s + gap
+        }
+        return pad(a, 18) + pad(b, 9, right: true) + pad(c, 9, right: true)
+             + pad(d, 10, right: true) + pad(e, 10, right: true)
     }
 
     private static func write(_ samples: [Float], to url: URL) {
@@ -155,57 +146,6 @@ enum Benchmark {
         // by the cost columns.
         write(work, to: outputURL)
         print("    -> \(outputURL.lastPathComponent)")
-    }
-
-    /// Sweeps DeepFilterNet's attenuation limit and scores each setting against
-    /// the clean reference, so the value is chosen from data rather than taste.
-    private static func sweepAtten(samples: [Float], ref: [Float]) {
-        print(row("atten limit", "out dB", "delay", "gain", "SNR vs ref"))
-
-        // RNNoise as the baseline to beat.
-        let rn = RNNoiseSuppressor()
-        var rnWork = samples
-        runEngine(rn, &rnWork)
-        let (_, rg, rs) = compare(rnWork, to: ref)
-        print(row("RNNoise", String(format: "%.1f", meanDBFS(rnWork)), "n/a",
-                  String(format: "%.2f", rg), String(format: "%.1f dB", rs)))
-
-        for offset in [0, 1, 2] {
-            DeepFilterNetDSP.outputFrameOffset = offset
-            let dfn = DeepFilterNetSuppressor()
-            let dl = Date().addingTimeInterval(20)
-            while !dfn.isReady && Date() < dl { usleep(20_000) }
-            var w = samples
-            runEngine(dfn, &w)
-            let (d, g, snr) = compare(w, to: ref)
-            print(row("DFN offset \(offset)", String(format: "%.1f", meanDBFS(w)),
-                      String(d), String(format: "%.2f", g), String(format: "%.1f dB", snr)))
-        }
-        DeepFilterNetDSP.outputFrameOffset = 0
-
-        for limit in [Float(6), 9, 12, 15, 20, 30, .infinity] {
-            let dfn = DeepFilterNetSuppressor()
-            let deadline = Date().addingTimeInterval(20)
-            while !dfn.isReady && Date() < deadline { usleep(20_000) }
-            guard dfn.isReady else { print("  model never ready"); return }
-
-            dfn.attenLimitDB = limit
-            var work = samples
-            runEngine(dfn, &work)
-            let (d, g, snr) = compare(work, to: ref)
-            let name = limit.isFinite ? String(format: "%.0f dB", limit) : "unlimited"
-            print(row(name, String(format: "%.1f", meanDBFS(work)), String(d),
-                      String(format: "%.2f", g), String(format: "%.1f dB", snr)))
-        }
-        print("")
-    }
-
-    private static func runEngine(_ s: NoiseSuppressor, _ work: inout [Float]) {
-        work.withUnsafeMutableBufferPointer { buf in
-            let base = buf.baseAddress!
-            var off = 0
-            while off + 480 <= buf.count { s.process(base + off, count: 480); off += 480 }
-        }
     }
 
     /// Aligns `out` against `ref`, then reports the algorithmic delay in
