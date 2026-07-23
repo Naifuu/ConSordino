@@ -45,18 +45,12 @@ final class Heartbeat {
     private(set) var failed = false
 
     private func touch() {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: Heartbeat.path) {
-            do {
-                try fm.setAttributes([.modificationDate: Date()], ofItemAtPath: Heartbeat.path)
-                failed = false
-                return
-            } catch {
-                // Most likely owned by another user — one `sudo` run of the
-                // binary leaves a root-owned file we can never touch again.
-                try? fm.removeItem(atPath: Heartbeat.path)
-            }
-        }
-        failed = !fm.createFile(atPath: Heartbeat.path, contents: nil)
+        // open+futimens rather than FileManager: one syscall, creates if
+        // absent, and reports permission failure directly. (An earlier version
+        // tried to recover from a root-owned file by unlinking it — dead code,
+        // since /tmp is sticky and a non-owner cannot unlink there.)
+        let fd = open(Heartbeat.path, O_CREAT | O_WRONLY, 0o644)
+        failed = fd < 0 || futimens(fd, nil) != 0
+        if fd >= 0 { close(fd) }
     }
 }

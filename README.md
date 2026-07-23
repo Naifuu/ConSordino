@@ -169,15 +169,24 @@ After the fixes it still reports a 6-9 dB gap to the official `deep-filter`
 binary, but by ear the two are close to indistinguishable. Trust the ears for
 ranking; use this number to catch things that are broken.
 
-| Clip | Broken | Fixed | Official |
+| Clip | RNNoise | Ours (DFN) | Official DFN |
 |---|---|---|---|
-| fan 6 dB | 5.7 | 7.7 | 17.3 |
-| typing 6 dB | 5.3 | 7.2 | 15.4 |
-| babble 6 dB | 3.7 | 6.3 | 11.4 |
-| neighbour 6 dB | 3.5 | 6.1 | 10.4 |
-| room 0 dB | 2.2 | 4.5 | 6.5 |
-| crowd 0 dB | 3.5 | 7.3 | 16.1 |
-| fan 0 dB | 4.5 | 7.0 | 13.1 |
+| fan 6 dB | **12.8** | 7.7 | 17.3 |
+| typing 6 dB | 6.5 | **7.2** | 15.4 |
+| babble 6 dB | **8.8** | 6.3 | 11.4 |
+| neighbour 6 dB | **6.5** | 6.1 | 10.4 |
+| room 0 dB | 2.2 | **4.5** | 6.5 |
+| crowd 0 dB | **13.8** | 7.3 | 16.1 |
+| fan 0 dB | **8.5** | 7.0 | 13.1 |
+
+**These replace earlier figures that were wrong.** The delay search was quantised
+to 16 samples and the gain fit and SNR were then computed at that offset.
+RNNoise's true algorithmic delay is **959** samples, which is not a multiple of
+16, so it was always scored misaligned; DeepFilterNet's is exactly 1440, which
+is, so it never was. Every RNNoise-vs-DeepFilterNet comparison in this project
+was therefore biased against RNNoise — on the fan clip by 4.6 dB. The search now
+refines to the sample. The official build sits at delay 0 and was unaffected,
+so the remaining gap to it is real and still unexplained.
 
 Best-fit gain went from 1.06-1.32 to 0.91-1.00, so the "too quiet" symptom is
 gone, and by ear the result is close to indistinguishable from the official

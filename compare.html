@@ -159,19 +159,19 @@
   // SNR and gain come from: ConSordino --bench <mix> --ref _clean-reference.wav
   const MIXES = [
     { id:"fan-6db",      name:"Air conditioner", sub:"6 dB SNR", note:"steady broadband — the easy case",
-      noisy:7.4, rn:8.2, dfn:7.7, ref:17.3, rnG:0.95, dfnG:0.95, refG:1.05 },
+      noisy:7.4, rn:12.8, dfn:7.7, ref:17.3, rnG:0.95, dfnG:0.95, refG:1.05 },
     { id:"typing-6db",   name:"Keyboard typing", sub:"6 dB SNR", note:"transients, the hardest thing to remove cleanly",
-      noisy:4.8, rn:5.3, dfn:7.2, ref:15.4, rnG:0.77, dfnG:0.94, refG:1.05 },
+      noisy:4.8, rn:6.5, dfn:7.2, ref:15.4, rnG:0.77, dfnG:0.94, refG:1.05 },
     { id:"babble-6db",   name:"Babble",          sub:"6 dB SNR", note:"competing speech — noise that looks like voice",
-      noisy:5.5, rn:6.5, dfn:6.3, ref:11.4, rnG:0.91, dfnG:0.99, refG:1.05 },
+      noisy:5.5, rn:8.8, dfn:6.3, ref:11.4, rnG:0.91, dfnG:0.99, refG:1.05 },
     { id:"neighbor-6db", name:"Neighbour",       sub:"6 dB SNR", note:"muffled voices through a wall",
-      noisy:null, rn:5.2, dfn:6.1, ref:10.4, rnG:0.78, dfnG:1.0, refG:1.10 },
+      noisy:null, rn:6.5, dfn:6.1, ref:10.4, rnG:0.78, dfnG:1.0, refG:1.10 },
     { id:"room-0db",     name:"Room tone",       sub:"0 dB SNR", note:"noise as loud as the speech",
-      noisy:0.9, rn:1.9, dfn:4.5, ref:6.5, rnG:0.44, dfnG:0.97, refG:1.05 },
+      noisy:0.9, rn:2.2, dfn:4.5, ref:6.5, rnG:0.44, dfnG:0.97, refG:1.05 },
     { id:"crowd-0db",    name:"Crowd",           sub:"0 dB SNR", note:"worst case",
-      noisy:null, rn:8.9, dfn:7.3, ref:16.1, rnG:0.94, dfnG:0.91, refG:1.02 },
+      noisy:null, rn:13.8, dfn:7.3, ref:16.1, rnG:0.94, dfnG:0.91, refG:1.02 },
     { id:"fan-0db",      name:"Air conditioner", sub:"0 dB SNR", note:"same fan, twice as loud",
-      noisy:null, rn:6.3, dfn:7.0, ref:13.1, rnG:0.93, dfnG:0.95, refG:1.04 }
+      noisy:null, rn:8.5, dfn:7.0, ref:13.1, rnG:0.93, dfnG:0.95, refG:1.04 }
   ];
 
   const VARIANTS = [

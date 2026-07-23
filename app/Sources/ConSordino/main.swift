@@ -393,8 +393,15 @@ if let benchIndex = args.firstIndex(of: "--bench") {
 // device, and CoreAudio mixes them — the far end hears a doubled, comb-filtered
 // voice at a random offset, degraded rather than silent, with no local symptom
 // whatsoever. A modal is right here: it happens at launch, not mid-call.
+let headless = args.contains("--live")
 let lockFD = open("/tmp/.consordino.lock", O_CREAT | O_RDWR, 0o644)
 if lockFD < 0 || flock(lockFD, LOCK_EX | LOCK_NB) != 0 {
+    // A modal from a terminal invocation hangs forever with no window anyone
+    // is looking at, which is what --live did before this.
+    if headless {
+        FileHandle.standardError.write(Data("ConSordino is already running — quit it first\n".utf8))
+        exit(1)
+    }
     let alert = NSAlert()
     alert.messageText = "ConSordino is already running"
     alert.informativeText = "Look for the waveform icon in the menu bar."

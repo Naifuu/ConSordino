@@ -34,6 +34,21 @@ enum LiveMeasure {
         // the cost of the engine itself.
         let bypass = args.contains("bypass")
 
+        // The virtual device is hidden unless something is beating the
+        // heartbeat, and a hidden device is excluded from the device list the
+        // engine enumerates. Without this, --live could only ever report
+        // "the ConSordino audio device is not installed".
+        let heartbeat = Heartbeat()
+        heartbeat.start()
+        defer { heartbeat.stop() }
+
+        var waited = 0.0
+        while AudioEngine.deviceID(named: AudioEngine.outputDeviceName, input: false) == nil,
+              waited < 3 {
+            usleep(150_000)
+            waited += 0.15
+        }
+
         print("ConSordino live measurement")
         print("engine: \(bypass ? "bypass" : kind.displayName)   duration: \(Int(seconds))s\n")
 

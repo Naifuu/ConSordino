@@ -156,8 +156,8 @@ enum Benchmark {
         let n = min(out.count, ref.count)
         guard n > 96_000 else { return (0, 0, -.infinity) }
 
-        // Search a window wider than any plausible algorithmic latency
-        // (DeepFilterNet is ~40 ms = 1920 samples at 48 kHz).
+        // Coarse search over a window wider than any plausible algorithmic
+        // latency (DeepFilterNet is ~40 ms = 1920 samples at 48 kHz)...
         var bestDelay = 0, bestCorr = -Double.infinity
         for d in stride(from: 0, through: 4096, by: 16) {
             var dot = 0.0
@@ -165,6 +165,23 @@ enum Benchmark {
             while i + d < n {
                 dot += Double(ref[i]) * Double(out[i + d])
                 i += 7                           // sparse: correlation peak is broad
+            }
+            if dot > bestCorr { bestCorr = dot; bestDelay = d }
+        }
+
+        // ...then refine to the sample. Stopping at the coarse peak leaves the
+        // alignment off by up to 8 samples, and the gain fit and SNR below are
+        // both computed at that offset. 8 samples is 167 us — half a cycle at
+        // 3 kHz — so broadband speech decorrelates and the entire error lands
+        // in the residual, depressing every reported SNR.
+        let lo = max(0, bestDelay - 16), hi = min(4096, bestDelay + 16)
+        bestCorr = -.infinity
+        for d in lo...hi {
+            var dot = 0.0
+            var i = 48_000
+            while i + d < n {
+                dot += Double(ref[i]) * Double(out[i + d])
+                i += 1
             }
             if dot > bestCorr { bestCorr = dot; bestDelay = d }
         }
