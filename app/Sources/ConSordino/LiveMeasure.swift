@@ -28,14 +28,11 @@ enum LiveMeasure {
                 return 1
             }
         }
-        return start(kind: kind, seconds: seconds)
-    }
 
-    private static func start(kind: SuppressorKind, seconds: Double) -> Int32 {
         // "bypass" measures the audio path with the denoiser skipped, which
         // separates the cost of the plumbing (two AUHALs, rings, worker) from
         // the cost of the engine itself.
-        let bypass = CommandLine.arguments.contains("bypass")
+        let bypass = args.contains("bypass")
 
         print("ConSordino live measurement")
         print("engine: \(bypass ? "bypass" : kind.displayName)   duration: \(Int(seconds))s\n")

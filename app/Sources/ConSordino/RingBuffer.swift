@@ -82,10 +82,11 @@ final class RingBuffer: @unchecked Sendable {
     /// CONSUMER ONLY. Calling this from the producer gives `readIndex` two
     /// writers performing a non-atomic read-modify-write.
     func discard(_ n: Int) {
-        let r = readIndex.load(ordering: .relaxed)
-        let w = writeIndex.load(ordering: .acquiring)
-        let drop = min(n, Int(w &- r))
+        // `count` carries the overflow clamp; the same expression written out
+        // here would trap on a corrupted pair, on a realtime thread.
+        let drop = min(n, count)
         guard drop > 0 else { return }
+        let r = readIndex.load(ordering: .relaxed)
         readIndex.store(r &+ UInt64(drop), ordering: .releasing)
     }
 

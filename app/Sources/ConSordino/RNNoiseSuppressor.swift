@@ -1,5 +1,4 @@
 import CRNNoise
-import Foundation
 
 /// RNNoise, wrapped for use on a realtime render thread.
 ///

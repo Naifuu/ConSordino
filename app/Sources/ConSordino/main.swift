@@ -62,7 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let t = DispatchSource.makeTimerSource(queue: .main)
         t.schedule(deadline: .now() + 1, repeating: 1, leeway: .milliseconds(250))
         t.setEventHandler { [weak self] in
-            guard let self, self.engine.isRunning else { return }
+            // No isRunning guard: the state this exists to catch is precisely
+            // "engine stopped while an app still holds the device". pollHealth
+            // already short-circuits when stopped.
+            guard let self else { return }
             let now = self.engine.pollHealth()
             let loop = AudioEngine.outputDeviceIsAlsoSystemOutput
             // Refreshed here too: the icon badge for "an app is hearing

@@ -10,14 +10,13 @@ import Foundation
 /// report the wall clock of the audio.
 enum Benchmark {
 
-    /// Optional clean reference, passed as `--ref clean.wav`. When present, each
-    /// engine's output is compared against it to separate "aggressive" from
-    /// "broken": a denoiser that is merely strong keeps speech correlated with
-    /// the reference, one that is broken does not.
-    static var reference: [Float]?
-
     static func run(paths: [String]) -> Int32 {
         var paths = paths
+        // Optional clean reference. When present, each engine's output is
+        // compared against it to separate "aggressive" from "broken": a
+        // denoiser that is merely strong keeps speech correlated with the
+        // reference, one that is broken does not.
+        var reference: [Float]?
         if let i = paths.firstIndex(of: "--ref"), i + 1 < paths.count {
             reference = loadMono48k(paths[i + 1])
             paths.removeSubrange(i...(i + 1))
@@ -49,7 +48,8 @@ enum Benchmark {
             for kind in SuppressorKind.allCases {
                 let out = dir.appendingPathComponent("\(stem).\(kind.rawValue).wav")
                 try? FileManager.default.removeItem(at: out)
-                measure(kind: kind, samples: samples, seconds: seconds, outputURL: out)
+                measure(kind: kind, samples: samples, seconds: seconds,
+                        outputURL: out, reference: reference)
             }
             print("")
         }
@@ -67,7 +67,7 @@ enum Benchmark {
             return right ? gap + s : s + gap
         }
         return pad(a, 18) + pad(b, 9, right: true) + pad(c, 9, right: true)
-             + pad(d, 10, right: true) + pad(e, 10, right: true)
+             + pad(d, 10, right: true) + pad(e, 12, right: true)
     }
 
     private static func write(_ samples: [Float], to url: URL) {
@@ -89,7 +89,7 @@ enum Benchmark {
     }
 
     private static func measure(kind: SuppressorKind, samples: [Float], seconds: Double,
-                                outputURL: URL) {
+                                outputURL: URL, reference: [Float]?) {
         let suppressor = kind.makeSuppressor()
 
         // DeepFilterNet loads its CoreML model asynchronously. Waiting here

@@ -1,4 +1,3 @@
-import Foundation
 
 /// A denoiser that transforms 48 kHz mono float audio in place.
 ///

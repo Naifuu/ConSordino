@@ -129,16 +129,6 @@ text and the engine resolved the device name independently, so they could end up
 naming different devices — audio going somewhere Meet was not listening, with
 the status line insisting otherwise.
 
-### Historical: why BlackHole rather than our own driver
-
-Shipping our own driver would buy exactly one thing: the device appearing as
-"Con Sordino" instead of "BlackHole 2ch". It also requires Xcode (only Command
-Line Tools are installed) or CMake. Deferred as cosmetics.
-
-If we ever do it, use **libASPL (MIT)** — not a BlackHole fork. BlackHole is
-**GPL-3.0**, which would force this project to GPL. Depending on the stock
-installed driver over CoreAudio creates no such obligation.
-
 Apple's guidance confirms the HAL plugin is the correct, non-deprecated path for
 virtual devices; `AudioDriverKit` supports only physical devices.
 
@@ -150,45 +140,20 @@ virtual devices; `AudioDriverKit` supports only physical devices.
 - 48 kHz is what both RNNoise and DeepFilterNet3 expect natively — no resampling
 - Mono means a single denoiser instance
 
-## Measured, on this machine
-
-librnnoise built from source with plain clang (no autotools, no CMake; the
-default model is compiled into `src/rnn_data.c`, so there is no model download):
-
-| Metric | Value |
-|---|---|
-| Static library | 146 KB |
-| Per-instance state | 18,512 bytes |
-| Frame size | 480 samples = 10 ms @ 48 kHz |
-| Throughput | 425x realtime |
-| CPU, one mono stream | **0.235 % of one core** |
-
 ## The DeepFilterNet integration was broken, and is now fixed
 
-The vendored DSP was not implementing DeepFilterNet3's feature pipeline. Five
-defects, found by diffing against libDF and the shipped `model.mil`, confirmed
-by two independent passes:
+The vendored DSP was not implementing DeepFilterNet3's feature pipeline at all.
+It compressed the spectrum before inference and decompressed after, so every
+mask applied as `g^1.667`; and its ERB filterbank was triangular and log-spaced
+where DeepFilterNet uses contiguous rectangular bands, so gains estimated at one
+frequency were applied at another. Five defects in total, found by diffing
+against libDF and the shipped `model.mil`, verified against the official
+`deep-filter` binary: 5.7 dB SNR before, 7.7 dB after, and by ear close to
+indistinguishable from the official build.
 
-1. **`spec_buf` was compressed and normalised.** DeepFilterNet feeds the network
-   the raw complex STFT; only `feat_erb` and `feat_spec` are normalised. The code
-   applied `mag^0.6` plus a unit norm, then undid both after inference. Since the
-   model computes `enhanced = g * spec_buf`, every mask applied as **`g^1.667`** —
-   a 3 dB duck became 5 dB, a 12 dB duck became 20 dB. It also broke the
-   deep-filter stage, which coherently sums five consecutive frames: each had
-   been divided by a different time-varying mean and passed through a
-   non-linearity, so they no longer summed in phase.
-2. **The ERB filterbank was the wrong filterbank.** Upstream uses 32 contiguous
-   rectangular bands over all 481 bins from 0 Hz, taking the mean power per band.
-   The code built overlapping triangular filters, log-spaced from 100 Hz to
-   18.4 kHz. The inverse filterbank is baked into the CoreML model and uses the
-   reference layout, so gains estimated on one frequency map were applied on
-   another — a genuine frequency-axis warp, which is what "the voice sounds
-   shifted" actually was.
-3. ERB features were 4x too large (`log10` not `10*log10`, missing `/40`).
-4. `band_unit_norm` divided by the running mean instead of its square root.
-5. `wnorm` (1/960) belongs on the forward transform, not `1/N` on the inverse.
-
-Plus the vorbis window (was sqrt-Hann) and unconditional normaliser updates.
+The full list, with the upstream line references, is in
+`app/Sources/ConSordino/Vendor/MetalVoice/README.md` beside the code it
+describes.
 
 ### On the SNR metric, and its limits
 
@@ -287,7 +252,7 @@ decision, not a performance one. Listen to the generated
    measured table above). Both are comfortably realtime, so the choice is about
    quality, not cost — which is why both ship.
 2. **Skip AVAudioEngine.** With input and output on different devices it silently
-   builds a hidden aggregate device — precisely our mic->BlackHole case, and the
+   builds a hidden aggregate device — precisely our mic->virtual-device case, and the
    documented source of clock-drift and channel-count failures. We use two raw
    AUHAL units (`kAudioUnitSubType_HALOutput`) with lock-free SPSC rings between
    them. The two devices have independent clocks, so instead of an aggregate
@@ -298,9 +263,9 @@ decision, not a performance one. Listen to the generated
 3. **480-frame device buffers**, so the 10 ms denoiser quantum adds no extra
    buffering. Estimated end-to-end latency 20-30 ms (not yet measured).
 4. **Ship a real `.app` bundle**, not a bare SwiftPM executable — TCC microphone
-   permission needs `NSMicrophoneUsageDescription` in an Info.plist plus a stable
-   signing identity. A bare binary run from Terminal gets the grant attributed to
-   Terminal instead, which is not reproducible.
+   permission needs `NSMicrophoneUsageDescription` in an Info.plist. A bare
+   binary run from Terminal gets the grant attributed to Terminal instead, which
+   is not reproducible.
 5. **RNNoise sample scaling:** it expects floats in **int16 range (+/-32768)**, not
    +/-1.0. CoreAudio hands out +/-1.0. Get this wrong and its internal silence
    threshold classifies every frame as silent and mutes the output completely.
@@ -318,9 +283,6 @@ denoise call.
 - **Chrome applies its own WebRTC noise suppression** to whatever input it is
   given. It may double-process our output or partly negate the project. Still
   untested — it is the one open question that could undermine the whole thing.
-- Unsigned/ad-hoc-signed HAL drivers are believed to load on Apple Silicon
-  macOS 26 (`coreaudiod` has no library validation), but this was not
-  demonstrated end to end. Only relevant if we do our own driver.
 - End-to-end latency is derived from buffer sizes, not measured.
 
 ## Status
@@ -338,24 +300,14 @@ denoise call.
 - [ ] Test whether Chrome's own WebRTC noise suppression double-processes this
 - [ ] Measure real end-to-end latency (currently only derived from buffer sizes)
 
-## Why Route A (ffmpeg) was abandoned
+## Why ffmpeg was abandoned as the engine
 
-ffmpeg's `audiotoolbox` output device cannot clock a realtime input source.
-Measured, on this machine:
-
-| Test | Result |
-|---|---|
-| Generated tone -> `audiotoolbox` -> BlackHole | works, -24.1 dB |
-| Mic -> file (teed from the live chain) | works, -37.4 dB mean / -18.3 dB peak |
-| Mic -> `audiotoolbox` -> BlackHole | **digital silence**, then hangs |
-
-So both halves work in isolation and the combination does not. The prior-art
-survey had found **zero** projects using ffmpeg's `arnndn` for a live mic chain
-on macOS — that was a warning, not a curiosity.
-
-The `.rnnn` model files in `route-a/models/` are kept: they are the same format
-`rnnoise_model_from_file()` reads, so they remain useful for A/B testing
-alternative models against the built-in one.
+ffmpeg's `audiotoolbox` output device cannot clock a realtime input source: a
+generated tone reached the virtual device fine and the microphone delivered real
+audio into the chain, but mic -> `audiotoolbox` -> device produced digital
+silence and then hung. Both halves worked; the combination did not. The
+prior-art survey had found zero projects using ffmpeg's `arnndn` for a live mic
+chain on macOS, which was a warning rather than a curiosity.
 
 ---
 
@@ -365,15 +317,14 @@ Every system-level change is recorded here so it can be undone exactly.
 
 | # | What | How | Scope | Status |
 |---|------|-----|-------|--------|
-| 1 | `ffmpeg` | `brew install ffmpeg` | Homebrew, user-level. Route A only. | **installed** |
-| 2 | `blackhole-2ch` | `brew install --cask blackhole-2ch` | Was system-level. | **removed** — replaced by our own driver |
-| 4 | `ConSordino.driver` | `sudo driver/install.sh` | **System-level.** `/Library/Audio/Plug-Ins/HAL/ConSordino.driver`. Needs admin password. | **installed** |
-| 5 | `ConSordino.app` | `app/build.sh` | `~/Applications/ConSordino.app`. User-level, no admin. | **installed** |
-| 3 | `route-a/models/*.rnnn` | `curl` from `GregorR/rnnoise-models` | Files inside this project only. | downloaded |
+| 1 | `ConSordino.driver` | `sudo driver/install.sh` | **System-level.** `/Library/Audio/Plug-Ins/HAL/ConSordino.driver`. Needs admin password. | **installed** |
+| 2 | `ConSordino.app` | `app/build.sh` | `~/Applications/ConSordino.app`. User-level, no admin. | **installed** |
+| 3 | `ffmpeg` | `brew install ffmpeg` | Homebrew, user-level. Dev tooling only — the sample corpus and `listen.sh`. Not needed at runtime. | **installed** |
+| 4 | `blackhole-2ch` | was `brew install --cask blackhole-2ch` | Superseded by our own driver. | **removed** |
 
 Nothing has been added to login items or LaunchAgents. The app does **not**
 launch at login, so after a reboot the device is absent from Meet until it is
-opened — see the open questions below.
+opened — see the open risks above.
 
 ### Unrelated change made during this work
 
@@ -428,5 +379,5 @@ Already removed — the project ships its own driver now. Nothing to do.
 ## 6. Verify
 
 ```sh
-system_profiler SPAudioDataType | grep -i -i blackhole   # expect no output
+system_profiler SPAudioDataType | grep -i consordino   # expect no output
 ```

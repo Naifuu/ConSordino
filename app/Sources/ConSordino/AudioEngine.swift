@@ -204,7 +204,6 @@ final class AudioEngine {
         set { denoiseFlag.store(newValue, ordering: .relaxed) }
     }
 
-
     init(kind: SuppressorKind = .rnnoise) {
         self.kind = kind
         self.suppressor = kind.makeSuppressor()
@@ -476,7 +475,6 @@ final class AudioEngine {
         guard status == noErr else { throw EngineError.osStatus(what, status) }
     }
 
-
     // MARK: - Worker
 
     /// Pulls raw audio, denoises it, and hands it to the output ring. Runs at
@@ -497,9 +495,6 @@ final class AudioEngine {
     private func stopWorker() {
         guard worker != nil else { return }
         workerRunning.store(false, ordering: .releasing)
-        // Wait for the loop to actually leave. Abandoning it here let a
-        // following start() spawn a second worker while the first was still
-        // draining the ring — two consumers on an SPSC buffer.
         // Wait indefinitely. The loop can only be ~2 ms from exiting, and a
         // timeout here would let the next start() spawn a second consumer —
         // exactly the bug this join exists to prevent.

@@ -4,7 +4,7 @@
 #
 # A real .app bundle is required, not a bare SwiftPM binary: TCC needs an
 # Info.plist with NSMicrophoneUsageDescription (without it the process is KILLED,
-# not denied) and a stable code signature. A bare binary run from Terminal gets
+# not denied). A bare binary run from Terminal gets
 # the mic grant attributed to Terminal instead of to us.
 
 set -euo pipefail
