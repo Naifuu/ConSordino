@@ -50,13 +50,10 @@ This project is **GPL-3.0**, inherited from BlackHole — see `NOTICE`.
 Rebuilding the driver does nothing until `sudo driver/install.sh` is re-run —
 the installed copy is a copy.
 
-**Rebuilding costs a microphone prompt.** TCC keys the grant on signing identity
-plus bundle ID, and ad-hoc signing has no stable identity — the code hash *is*
-the identity, so every rebuild looks like a different app. macOS then denies
-silently rather than re-prompting, which presents as "the app runs but the device
-never appears". `app/build.sh` therefore resets the permission on every build, so
-you get a visible prompt instead. Allow it. A stable self-signed identity would
-remove this entirely.
+**Rebuilding can re-trigger the microphone prompt.** The app is ad-hoc signed, so
+its identity changes with the binary and macOS may not recognise the existing
+grant. Allow it when asked; if it ever gets stuck denied, the menu says so, and
+`tccutil reset Microphone com.naifuu.consordino` clears it.
 
 # Local tools
 
