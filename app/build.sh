@@ -28,7 +28,9 @@ cp ".build/release/${APP_NAME}" "$APP/Contents/MacOS/${APP_NAME}"
 # else's model weights is a licensing question worth sidestepping entirely.
 # RNNoise needs no resources — its model is compiled into the C library.
 MODEL="Resources/DeepFilterNet3_Streaming.mlmodelc"
-MODEL_URL="https://raw.githubusercontent.com/Ghostkwebb/MetalVoice/HEAD/Resources/DeepFilterNet3_Streaming.mlmodelc"
+# Pinned to one MetalVoice commit so every build gets the same model files.
+METALVOICE_COMMIT="f0371302c97a1f1c0402860c6f3e68d3690206bb"
+MODEL_URL="https://raw.githubusercontent.com/Ghostkwebb/MetalVoice/${METALVOICE_COMMIT}/Resources/DeepFilterNet3_Streaming.mlmodelc"
 if [[ ! -d "$MODEL" ]]; then
   echo "==> Fetching the DeepFilterNet CoreML model"
   mkdir -p "$MODEL/analytics" "$MODEL/weights"

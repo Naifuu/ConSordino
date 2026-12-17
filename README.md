@@ -11,6 +11,10 @@ Replaces the Windows setup this came from: Equalizer APO + RNNoise plugin.
 Target: MacBook Air, Apple Silicon, macOS 26. Low CPU and low RAM are hard
 requirements, not nice-to-haves.
 
+> **Unsigned, ad-hoc build. Build from source. Not notarized.** There is no
+> prebuilt download. `app/build.sh` signs the app ad hoc on your own machine,
+> and nothing here is signed with a Developer ID or notarized by Apple.
+
 ---
 
 # Setup

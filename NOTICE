@@ -42,6 +42,15 @@ DeepFilterNet — https://github.com/Rikorose/DeepFilterNet
     The DeepFilterNet3 CoreML model is NOT redistributed here; it is downloaded
     at build time. See README.md.
 
+rnnoise-models — https://github.com/GregorR/rnnoise-models
+    route-a/models/bd.rnnn (beguiling-drafter-2018-08-30) and
+    route-a/models/sh.rnnn (somnolent-hogwash-2018-09-01) are byte-identical
+    copies of model files from commit 3eee541a283fd3b8f81b85b1748e3b9ccbefa04d,
+    by Gregor Richards. That repository's README states that, apart from its
+    tools/ directory and the README itself, "none of this work is creative and
+    thus none of it is subject to copyright." Used only by the Route A
+    prototype scripts in route-a/.
+
 MS-SNSD — https://github.com/microsoft/MS-SNSD
     MIT. Noise recordings used to build the local test corpus. Downloaded by
     make-samples.sh; not redistributed here.
